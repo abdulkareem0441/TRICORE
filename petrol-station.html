@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tricore Petrol Station Management</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f0f11;--bg2:#18181c;--bg3:#222228;--border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.14);--text:#f0eee8;--muted:#8a8990;--accent:#f59e0b;--accent2:#fbbf24;--danger:#e05252;--success:#52c97a;--info:#5298e0;--warn:#e0a852;--sw:240px;--font:'Segoe UI',system-ui,sans-serif}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;display:flex;font-size:14px}
+#sidebar{width:var(--sw);background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:10}
+.brand{padding:14px 16px;border-bottom:1px solid var(--border)}
+.brand-row{display:flex;align-items:center;gap:10px}
+.brand-icon{width:36px;height:36px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:#000;flex-shrink:0}
+.brand-name{font-size:16px;font-weight:800}.brand-name span{color:var(--accent2)}
+.station-info{margin-top:8px;font-size:11px;color:var(--muted)}
+.nav{padding:8px 0;flex:1;overflow-y:auto}
+.nav-section{font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:10px 16px 3px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;color:var(--muted);font-size:13px;transition:all .15s;border-left:2px solid transparent}
+.nav-item:hover{background:rgba(255,255,255,0.04);color:var(--text)}
+.nav-item.active{background:rgba(245,158,11,0.12);color:var(--accent2);border-left-color:var(--accent)}
+.user-section{padding:10px 16px;border-top:1px solid var(--border)}
+.user-info{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.u-avatar{width:28px;height:28px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;color:#000;flex-shrink:0}
+.sign-out-btn{width:100%;background:transparent;border:1px solid var(--border);color:var(--muted);padding:5px;border-radius:6px;cursor:pointer;font-size:12px;transition:all .15s}
+.sign-out-btn:hover{border-color:var(--danger);color:var(--danger)}
+#main{margin-left:var(--sw);flex:1;min-height:100vh}
+.page{display:none;padding:24px 28px}.page.active{display:block}
+.ph{margin-bottom:20px;display:flex;justify-content:space-between;align-items:flex-start}
+.pt{font-size:20px;font-weight:700}.ps{font-size:12px;color:var(--muted);margin-top:2px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:14px}
+.sg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.sg3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.sc{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+.sl{font-size:11px;color:var(--muted);margin-bottom:5px}.sv{font-size:20px;font-weight:700}
+.sch{font-size:11px;margin-top:4px}.up{color:var(--success)}.dn{color:var(--danger)}
+.btn{padding:7px 14px;border-radius:7px;border:none;cursor:pointer;font-size:13px;font-weight:600;transition:all .15s}
+.btn-p{background:var(--accent);color:#000}.btn-p:hover{background:var(--accent2)}
+.btn-s{background:var(--bg3);color:var(--text);border:1px solid var(--border2)}.btn-s:hover{border-color:var(--accent)}
+.btn-d{background:transparent;color:var(--danger);border:1px solid var(--border)}.btn-d:hover{background:rgba(224,82,82,.1);border-color:var(--danger)}
+.btn-sm{padding:5px 10px;font-size:12px}.btn-xs{padding:3px 7px;font-size:11px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;padding:9px 11px;border-bottom:1px solid var(--border)}
+td{padding:10px 11px;border-bottom:1px solid var(--border);font-size:13px}
+tr:last-child td{border-bottom:none}tr:hover td{background:rgba(255,255,255,.02)}
+.fr{display:grid;gap:10px;margin-bottom:12px}.fr.c2{grid-template-columns:1fr 1fr}.fr.c3{grid-template-columns:1fr 1fr 1fr}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);padding:8px 10px;border-radius:7px;font-size:13px;outline:none;font-family:var(--font)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+select option{background:var(--bg2)}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.bs{background:rgba(82,201,122,.15);color:var(--success)}.bd{background:rgba(224,82,82,.15);color:var(--danger)}
+.bw{background:rgba(224,168,82,.15);color:var(--warn)}.bi{background:rgba(82,152,224,.15);color:var(--info)}
+.ba{background:rgba(245,158,11,.15);color:var(--accent)}
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:200;align-items:center;justify-content:center}
+.mo.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:24px;width:520px;max-height:90vh;overflow-y:auto}
+.mt{font-size:15px;font-weight:700;margin-bottom:16px}
+.mf{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg);width:100%;padding:20px}
+.lb{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:36px 32px;width:420px;max-width:100%;margin:auto;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.llr{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:6px}
+.li{width:48px;height:48px;background:var(--accent);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#000}
+.lt{font-size:24px;font-weight:800}.lt span{color:var(--accent2)}
+.lsub{font-size:13px;color:var(--muted);text-align:center;margin-top:4px;margin-bottom:24px}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.db{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px;border-radius:8px;cursor:pointer;transition:all .15s;text-align:center;font-size:12px}
+.db:hover{border-color:var(--accent)}
+.cw{position:relative;height:220px}
+.tank-visual{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;position:relative;overflow:hidden}
+.tank-bar{position:absolute;bottom:0;left:0;right:0;border-radius:0 0 9px 9px;transition:height .5s}
+.tank-info{position:relative;z-index:1}
+.pump-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;cursor:pointer;transition:all .15s}
+.pump-card:hover{border-color:var(--accent)}
+.pump-card.active-pump{border-color:var(--success);box-shadow:0 0 12px rgba(82,201,122,.2)}
+.shift-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.shift-active{background:rgba(82,201,122,.15);color:var(--success)}
+.shift-closed{background:rgba(138,137,144,.15);color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="lb">
+    <div class="llr"><div class="li">⛽</div><div class="lt">Tricore<span>Fuel</span></div></div>
+    <div class="lsub">Petrol Station Management System</div>
+    <div class="fr"><label>Station Name</label><input type="text" id="login-station" placeholder="e.g. Tricore Fuel Station" value="Tricore Fuel Station"></div>
+    <div class="fr"><label>Your Name</label><input type="text" id="login-name" placeholder="Enter your name"></div>
+    <div class="fr"><label>Role</label>
+      <select id="login-role">
+        <option value="owner">Owner / Manager</option>
+        <option value="attendant">Pump Attendant</option>
+        <option value="accountant">Accountant</option>
+      </select>
+    </div>
+    <button class="btn btn-p" style="width:100%;margin-top:16px;padding:12px" onclick="doLogin()">Enter System</button>
+    <div style="text-align:center;margin-top:14px;font-size:11px;color:var(--muted)">Quick Demo Login</div>
+    <div class="dg">
+      <div class="db" onclick="demoLogin('owner')"><div style="font-size:16px">👑</div>Owner</div>
+      <div class="db" onclick="demoLogin('attendant')"><div style="font-size:16px">⛽</div>Attendant</div>
+    </div>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div id="app-shell" style="display:none;width:100%">
+  <div id="sidebar">
+    <div class="brand">
+      <div class="brand-row">
+        <div class="brand-icon">⛽</div>
+        <div><div class="brand-name">Tricore<span>Fuel</span></div></div>
+      </div>
+      <div class="station-info" id="station-label">Station Name</div>
+    </div>
+    <nav class="nav" id="nav-menu"></nav>
+    <div class="user-section">
+      <div class="user-info">
+        <div class="u-avatar" id="u-av">?</div>
+        <div><div style="font-size:12px;font-weight:600" id="u-nm">User</div><div style="font-size:10px;color:var(--muted)" id="u-role"></div></div>
+      </div>
+      <button class="sign-out-btn" onclick="signOut()">Sign out</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="ph"><div><div class="pt">Dashboard</div><div class="ps" id="dash-date"></div></div>
+        <div id="shift-indicator"></div>
+      </div>
+      <div class="sg">
+        <div class="sc"><div class="sl">Today's Sales</div><div class="sv" id="d-sales">TZS 0</div><div class="sch up" id="d-txns">0 transactions</div></div>
+        <div class="sc"><div class="sl">Fuel Dispensed</div><div class="sv" id="d-litres">0 L</div><div class="sch" id="d-litres-sub">All fuel types</div></div>
+        <div class="sc"><div class="sl">Tank Levels</div><div class="sv" id="d-tanks">—</div><div class="sch" id="d-tanks-sub"></div></div>
+        <div class="sc"><div class="sl">Active Shift</div><div class="sv" id="d-shift">—</div><div class="sch" id="d-shift-sub"></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card"><div style="font-size:14px;font-weight:700;margin-bottom:12px">Sales This Week</div><div class="cw"><canvas id="weekly-chart"></canvas></div></div>
+        <div class="card"><div style="font-size:14px;font-weight:700;margin-bottom:12px">Recent Transactions</div><div id="recent-sales"></div></div>
+      </div>
+    </div>
+
+    <!-- FUEL SALES -->
+    <div class="page" id="page-sales">
+      <div class="ph"><div><div class="pt">Fuel Sales</div><div class="ps">Record pump transactions</div></div>
+        <button class="btn btn-p" onclick="openSaleModal()">+ New Sale</button></div>
+      <div class="card"><table><thead><tr><th>Date/Time</th><th>Pump</th><th>Fuel Type</th><th>Litres</th><th>Rate</th><th>Amount</th><th>Payment</th><th>Attendant</th></tr></thead><tbody id="sales-tbody"></tbody></table>
+        <div id="sales-empty" style="text-align:center;padding:24px;color:var(--muted);font-size:13px;display:none">No sales recorded yet.</div>
+      </div>
+    </div>
+
+    <!-- FUEL INVENTORY -->
+    <div class="page" id="page-inventory">
+      <div class="ph"><div><div class="pt">Fuel Inventory</div><div class="ps">Tank levels and fuel management</div></div>
+        <button class="btn btn-p" onclick="openDeliveryModal()">+ Record Delivery</button></div>
+      <div id="tanks-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px"></div>
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;margin-bottom:12px">Delivery History</div>
+        <table><thead><tr><th>Date</th><th>Fuel Type</th><th>Litres</th><th>Cost/L</th><th>Total Cost</th><th>Supplier</th></tr></thead><tbody id="delivery-tbody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- SHIFTS -->
+    <div class="page" id="page-shifts">
+      <div class="ph"><div><div class="pt">Shift Management</div><div class="ps">Track attendant shifts and readings</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-p" id="btn-start-shift" onclick="startShift()">Start Shift</button>
+          <button class="btn btn-d" id="btn-end-shift" onclick="endShift()" style="display:none">End Current Shift</button>
+        </div>
+      </div>
+      <div class="card"><table><thead><tr><th>Date</th><th>Attendant</th><th>Start</th><th>End</th><th>Sales</th><th>Litres</th><th>Status</th></tr></thead><tbody id="shifts-tbody"></tbody></table>
+        <div id="shifts-empty" style="text-align:center;padding:24px;color:var(--muted);font-size:13px;display:none">No shifts recorded.</div>
+      </div>
+    </div>
+
+    <!-- EXPENSES -->
+    <div class="page" id="page-expenses">
+      <div class="ph"><div><div class="pt">Expenses</div><div class="ps">Track station operating costs</div></div>
+        <button class="btn btn-p" onclick="openExpenseModal()">+ Add Expense</button></div>
+      <div class="sg3">
+        <div class="sc"><div class="sl">This Month</div><div class="sv" id="exp-month">TZS 0</div></div>
+        <div class="sc"><div class="sl">This Year</div><div class="sv" id="exp-year">TZS 0</div></div>
+        <div class="sc"><div class="sl">All Time</div><div class="sv" id="exp-total">TZS 0</div></div>
+      </div>
+      <div class="card"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Paid By</th><th></th></tr></thead><tbody id="exp-tbody"></tbody></table></div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="page" id="page-reports">
+      <div class="ph"><div><div class="pt">Reports</div><div class="ps">Analytics and performance tracking</div></div>
+        <div style="display:flex;gap:8px">
+          <select id="rep-period" onchange="updateReports()" style="width:140px"><option value="week">This Week</option><option value="month" selected>This Month</option><option value="year">This Year</option><option value="all">All Time</option></select>
+          <button class="btn btn-s" onclick="exportReport()">Export CSV</button>
+        </div>
+      </div>
+      <div class="sg">
+        <div class="sc"><div class="sl">Revenue</div><div class="sv" id="r-rev">TZS 0</div></div>
+        <div class="sc"><div class="sl">Expenses</div><div class="sv" id="r-exp">TZS 0</div></div>
+        <div class="sc"><div class="sl">Net Profit</div><div class="sv" id="r-profit">TZS 0</div></div>
+        <div class="sc"><div class="sl">Total Litres</div><div class="sv" id="r-litres">0</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card"><div style="font-size:14px;font-weight:700;margin-bottom:12px">Revenue vs Expenses</div><div class="cw"><canvas id="rev-chart"></canvas></div></div>
+        <div class="card"><div style="font-size:14px;font-weight:700;margin-bottom:12px">Sales by Fuel Type</div><div class="cw"><canvas id="fuel-chart"></canvas></div></div>
+      </div>
+    </div>
+
+    <!-- EMPLOYEES -->
+    <div class="page" id="page-employees">
+      <div class="ph"><div><div class="pt">Employees</div><div class="ps">Manage station staff</div></div>
+        <button class="btn btn-p" onclick="openEmployeeModal()">+ Add Employee</button></div>
+      <div class="card"><table><thead><tr><th>Name</th><th>Role</th><th>Phone</th><th>Status</th><th>Shifts</th><th>Actions</th></tr></thead><tbody id="emp-tbody"></tbody></table></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="ph"><div><div class="pt">Settings</div><div class="ps">Station configuration</div></div></div>
+      <div class="card" style="max-width:520px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:14px">Fuel Pricing</div>
+        <div class="fr c3">
+          <div><label>Petrol (TZS/L)</label><input type="number" id="price-petrol" min="0"></div>
+          <div><label>Diesel (TZS/L)</label><input type="number" id="price-diesel" min="0"></div>
+          <div><label>Kerosene (TZS/L)</label><input type="number" id="price-kerosene" min="0"></div>
+        </div>
+        <button class="btn btn-p" onclick="savePricing()">Update Prices</button>
+      </div>
+      <div class="card" style="max-width:520px;margin-top:14px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:14px">Station Info</div>
+        <div class="fr c2">
+          <div><label>Station Name</label><input type="text" id="set-name"></div>
+          <div><label>Location</label><input type="text" id="set-location"></div>
+        </div>
+        <div class="fr c2">
+          <div><label>Phone</label><input type="text" id="set-phone"></div>
+          <div><label>TIN Number</label><input type="text" id="set-tin"></div>
+        </div>
+        <div class="fr"><label>Number of Pumps</label><input type="number" id="set-pumps" min="1" max="20"></div>
+        <button class="btn btn-p" onclick="saveStationInfo()">Save Info</button>
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+          <button class="btn btn-d" onclick="if(confirm('Reset ALL data? This cannot be undone.')){localStorage.removeItem('tricore_fuel');location.reload()}">Reset All Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+
+<!-- SALE MODAL -->
+<div class="mo" id="mo-sale">
+  <div class="modal">
+    <div class="mt">Record Fuel Sale</div>
+    <div class="fr c2">
+      <div><label>Pump #</label><select id="sale-pump"></select></div>
+      <div><label>Fuel Type</label><select id="sale-fuel" onchange="updateSaleRate()"><option value="Petrol">Petrol</option><option value="Diesel">Diesel</option><option value="Kerosene">Kerosene</option></select></div>
+    </div>
+    <div class="fr c3">
+      <div><label>Litres</label><input type="number" id="sale-litres" min="0" step="0.1" oninput="calcSaleTotal()"></div>
+      <div><label>Rate (TZS/L)</label><input type="number" id="sale-rate" min="0" oninput="calcSaleTotal()"></div>
+      <div><label>Total (TZS)</label><input type="number" id="sale-total" readonly style="background:var(--bg);font-weight:700;color:var(--accent)"></div>
+    </div>
+    <div class="fr c2">
+      <div><label>Payment Method</label><select id="sale-payment"><option>Cash</option><option>M-Pesa</option><option>Card</option><option>Credit</option></select></div>
+      <div><label>Vehicle Plate (optional)</label><input type="text" id="sale-plate" placeholder="T 123 ABC"></div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-s" onclick="closeMo('mo-sale')">Cancel</button>
+      <button class="btn btn-p" onclick="saveSale()">Record Sale</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELIVERY MODAL -->
+<div class="mo" id="mo-delivery">
+  <div class="modal">
+    <div class="mt">Record Fuel Delivery</div>
+    <div class="fr c2">
+      <div><label>Fuel Type</label><select id="del-fuel"><option value="Petrol">Petrol</option><option value="Diesel">Diesel</option><option value="Kerosene">Kerosene</option></select></div>
+      <div><label>Litres Delivered</label><input type="number" id="del-litres" min="0"></div>
+    </div>
+    <div class="fr c2">
+      <div><label>Cost per Litre (TZS)</label><input type="number" id="del-cost" min="0"></div>
+      <div><label>Supplier</label><input type="text" id="del-supplier" placeholder="e.g. PUMA Energy"></div>
+    </div>
+    <div class="fr"><label>Date</label><input type="date" id="del-date"></div>
+    <div class="mf">
+      <button class="btn btn-s" onclick="closeMo('mo-delivery')">Cancel</button>
+      <button class="btn btn-p" onclick="saveDelivery()">Record Delivery</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPENSE MODAL -->
+<div class="mo" id="mo-expense">
+  <div class="modal">
+    <div class="mt">Record Expense</div>
+    <div class="fr c2">
+      <div><label>Date</label><input type="date" id="expm-date"></div>
+      <div><label>Category</label><select id="expm-cat"><option>Electricity</option><option>Water</option><option>Salaries</option><option>Maintenance</option><option>Equipment</option><option>License/Permits</option><option>Transport</option><option>Cleaning</option><option>Other</option></select></div>
+    </div>
+    <div class="fr"><label>Description</label><input type="text" id="expm-desc" placeholder="What was the expense for?"></div>
+    <div class="fr c2">
+      <div><label>Amount (TZS)</label><input type="number" id="expm-amount" min="0"></div>
+      <div><label>Paid By</label><select id="expm-paid"><option>Cash</option><option>M-Pesa</option><option>Bank Transfer</option><option>Card</option></select></div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-s" onclick="closeMo('mo-expense')">Cancel</button>
+      <button class="btn btn-p" onclick="saveExpense()">Record Expense</button>
+    </div>
+  </div>
+</div>
+
+<!-- EMPLOYEE MODAL -->
+<div class="mo" id="mo-employee">
+  <div class="modal">
+    <div class="mt" id="emp-modal-title">Add Employee</div>
+    <div class="fr c2">
+      <div><label>Full Name</label><input type="text" id="emp-name"></div>
+      <div><label>Phone</label><input type="text" id="emp-phone" placeholder="+255 ..."></div>
+    </div>
+    <div class="fr c2">
+      <div><label>Role</label><select id="emp-role"><option value="attendant">Pump Attendant</option><option value="accountant">Accountant</option><option value="guard">Security Guard</option><option value="cleaner">Cleaner</option></select></div>
+      <div><label>Status</label><select id="emp-status"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+    </div>
+    <div class="fr"><label>Notes</label><input type="text" id="emp-notes" placeholder="Shift preference, etc."></div>
+    <div class="mf">
+      <button class="btn btn-s" onclick="closeMo('mo-employee')">Cancel</button>
+      <button class="btn btn-p" onclick="saveEmployee()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+// CONSTANTS & STATE
+// ════════════════════════════════════════════════
+const FUEL_COLORS = { Petrol: '#f59e0b', Diesel: '#3b82f6', Kerosene: '#10b981' };
+const ROLE_LABELS = { owner: 'Owner/Manager', attendant: 'Pump Attendant', accountant: 'Accountant', guard: 'Security Guard', cleaner: 'Cleaner' };
+const NAV_CFG = [
+  { id: 'dashboard', label: 'Dashboard', e: '📊', section: 'Operations', minRole: 'attendant' },
+  { id: 'sales', label: 'Fuel Sales', e: '⛽', section: null, minRole: 'attendant' },
+  { id: 'inventory', label: 'Fuel Inventory', e: '🛢️', section: null, minRole: 'attendant' },
+  { id: 'shifts', label: 'Shifts', e: '🕐', section: null, minRole: 'attendant' },
+  { id: 'expenses', label: 'Expenses', e: '💸', section: 'Finance', minRole: 'accountant' },
+  { id: 'reports', label: 'Reports', e: '📈', section: null, minRole: 'accountant' },
+  { id: 'employees', label: 'Employees', e: '👥', section: 'Admin', minRole: 'owner' },
+  { id: 'settings', label: 'Settings', e: '⚙️', section: null, minRole: 'owner' },
+];
+const PL = { owner: 3, accountant: 2, attendant: 1 };
+
+const APP = {
+  user: null, role: null,
+  station: { name: 'Tricore Fuel Station', location: 'Dar es Salaam', phone: '', tin: '', pumps: 4 },
+  pricing: { Petrol: 3200, Diesel: 3100, Kerosene: 2800 },
+  tanks: { Petrol: { capacity: 20000, current: 12500 }, Diesel: { capacity: 15000, current: 8200 }, Kerosene: { capacity: 10000, current: 6800 } },
+  sales: [], deliveries: [], expenses: [], employees: [], shifts: [],
+  currentShift: null, charts: {}, editingEmpId: null
+};
+
+function uid() { return '_' + Math.random().toString(36).substr(2, 9); }
+function today() { return new Date().toISOString().split('T')[0]; }
+function nowTime() { return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+function fmt(n) { return 'TZS ' + Math.round(n).toLocaleString(); }
+function canRole(min) { return (PL[APP.role] || 0) >= (PL[min] || 99); }
+function saveData() { localStorage.setItem('tricore_fuel', JSON.stringify({ station: APP.station, pricing: APP.pricing, tanks: APP.tanks, sales: APP.sales, deliveries: APP.deliveries, expenses: APP.expenses, employees: APP.employees, shifts: APP.shifts, currentShift: APP.currentShift })); }
+function openMo(id) { document.getElementById(id).classList.add('open'); }
+function closeMo(id) { document.getElementById(id).classList.remove('open'); }
+
+document.addEventListener('click', e => {
+  document.querySelectorAll('.mo.open').forEach(mo => { if (e.target === mo) mo.classList.remove('open'); });
+});
+
+// ════════════════════════════════════════════════
+// LOAD DATA
+// ════════════════════════════════════════════════
+(function() {
+  const d = localStorage.getItem('tricore_fuel');
+  if (d) {
+    try {
+      const p = JSON.parse(d);
+      if (p.station) APP.station = p.station;
+      if (p.pricing) APP.pricing = p.pricing;
+      if (p.tanks) APP.tanks = p.tanks;
+      if (p.sales) APP.sales = p.sales;
+      if (p.deliveries) APP.deliveries = p.deliveries;
+      if (p.expenses) APP.expenses = p.expenses;
+      if (p.employees) APP.employees = p.employees;
+      if (p.shifts) APP.shifts = p.shifts;
+      if (p.currentShift) APP.currentShift = p.currentShift;
+    } catch (e) {}
+  }
+})();
+
+// ════════════════════════════════════════════════
+// SEED DATA
+// ════════════════════════════════════════════════
+function seedData() {
+  APP.employees = [
+    { id: 'emp1', name: 'Juma Hassan', role: 'attendant', phone: '+255 712 111 222', status: 'active', notes: 'Day shift' },
+    { id: 'emp2', name: 'Fatima Ally', role: 'attendant', phone: '+255 713 333 444', status: 'active', notes: 'Night shift' },
+    { id: 'emp3', name: 'Baraka Moshi', role: 'guard', phone: '+255 714 555 666', status: 'active', notes: '' }
+  ];
+  const td = today();
+  APP.sales = [
+    { id: 's1', date: td, time: '08:15', pump: 1, fuel: 'Petrol', litres: 35, rate: 3200, total: 112000, payment: 'Cash', plate: 'T 456 BCD', attendant: 'Juma Hassan' },
+    { id: 's2', date: td, time: '09:30', pump: 2, fuel: 'Diesel', litres: 50, rate: 3100, total: 155000, payment: 'M-Pesa', plate: 'T 789 EFG', attendant: 'Juma Hassan' },
+    { id: 's3', date: td, time: '10:45', pump: 1, fuel: 'Petrol', litres: 20, rate: 3200, total: 64000, payment: 'Cash', plate: '', attendant: 'Fatima Ally' },
+    { id: 's4', date: td, time: '12:00', pump: 3, fuel: 'Kerosene', litres: 10, rate: 2800, total: 28000, payment: 'Cash', plate: '', attendant: 'Fatima Ally' }
+  ];
+  APP.deliveries = [
+    { id: 'd1', date: td, fuel: 'Petrol', litres: 10000, cost: 2800, total: 28000000, supplier: 'PUMA Energy' },
+    { id: 'd2', date: td, fuel: 'Diesel', litres: 8000, cost: 2700, total: 21600000, supplier: 'Total Energies' }
+  ];
+  APP.expenses = [
+    { id: 'e1', date: td, cat: 'Electricity', desc: 'Monthly TANESCO bill', amount: 180000, paid: 'Bank Transfer' },
+    { id: 'e2', date: td, cat: 'Salaries', desc: 'Staff salaries', amount: 1200000, paid: 'Bank Transfer' }
+  ];
+  APP.shifts = [
+    { id: 'sh1', date: td, attendant: 'Juma Hassan', start: '06:00', end: '14:00', sales: 267000, litres: 85, status: 'closed' }
+  ];
+  saveData();
+}
+
+// ════════════════════════════════════════════════
+// AUTH
+// ════════════════════════════════════════════════
+function doLogin() {
+  const name = document.getElementById('login-name').value.trim();
+  const role = document.getElementById('login-role').value;
+  const station = document.getElementById('login-station').value.trim();
+  if (!name) { alert('Please enter your name.'); return; }
+  APP.user = { name };
+  APP.role = role;
+  if (station) APP.station.name = station;
+  if (!APP.sales.length) seedData();
+  enterApp();
+}
+
+function demoLogin(role) {
+  const names = { owner: 'Station Owner', attendant: 'Juma Hassan' };
+  APP.user = { name: names[role] };
+  APP.role = role;
+  if (!APP.sales.length) seedData();
+  enterApp();
+}
+
+function enterApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-shell').style.display = 'flex';
+  document.getElementById('u-nm').textContent = APP.user.name;
+  document.getElementById('u-av').textContent = APP.user.name[0].toUpperCase();
+  document.getElementById('u-role').textContent = ROLE_LABELS[APP.role] || APP.role;
+  document.getElementById('station-label').textContent = APP.station.name;
+  document.getElementById('dash-date').textContent = new Date().toLocaleDateString('en-TZ', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  buildNav();
+  refreshAll();
+}
+
+function signOut() {
+  APP.user = null; APP.role = null;
+  document.getElementById('app-shell').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+// ════════════════════════════════════════════════
+// NAV
+// ════════════════════════════════════════════════
+function buildNav() {
+  const nav = document.getElementById('nav-menu');
+  nav.innerHTML = '';
+  let sec = null;
+  NAV_CFG.forEach(item => {
+    if (item.section && item.section !== sec) {
+      sec = item.section;
+      const s = document.createElement('div');
+      s.className = 'nav-section'; s.textContent = item.section;
+      nav.appendChild(s);
+    }
+    const ok = canRole(item.minRole);
+    const el = document.createElement('div');
+    el.className = 'nav-item' + (item.id === 'dashboard' ? ' active' : '');
+    el.innerHTML = `<span>${item.e}</span>${item.label}`;
+    if (ok) el.onclick = () => navigate(item.id, el);
+    else el.style.opacity = '0.3';
+    nav.appendChild(el);
+  });
+}
+
+function navigate(page, el) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (page === 'dashboard') updateDashboard();
+  if (page === 'sales') renderSales();
+  if (page === 'inventory') renderInventory();
+  if (page === 'shifts') renderShifts();
+  if (page === 'expenses') renderExpenses();
+  if (page === 'reports') updateReports();
+  if (page === 'employees') renderEmployees();
+  if (page === 'settings') loadSettings();
+}
+
+function refreshAll() { updateDashboard(); renderSales(); renderInventory(); renderShifts(); renderExpenses(); renderEmployees(); }
+
+// ════════════════════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════════════════════
+function updateDashboard() {
+  const td = today();
+  const todaySales = APP.sales.filter(s => s.date === td);
+  const totalRev = todaySales.reduce((a, s) => a + s.total, 0);
+  const totalLitres = todaySales.reduce((a, s) => a + s.litres, 0);
+  document.getElementById('d-sales').textContent = fmt(totalRev);
+  document.getElementById('d-txns').textContent = todaySales.length + ' transactions';
+  document.getElementById('d-litres').textContent = Math.round(totalLitres).toLocaleString() + ' L';
+
+  const totalCap = Object.values(APP.tanks).reduce((a, t) => a + t.capacity, 0);
+  const totalCur = Object.values(APP.tanks).reduce((a, t) => a + t.current, 0);
+  const pct = totalCap > 0 ? Math.round(totalCur / totalCap * 100) : 0;
+  document.getElementById('d-tanks').textContent = pct + '%';
+  document.getElementById('d-tanks-sub').textContent = 'Overall tank level';
+  document.getElementById('d-tanks-sub').className = 'sch ' + (pct < 25 ? 'dn' : 'up');
+
+  if (APP.currentShift) {
+    document.getElementById('d-shift').textContent = 'Active';
+    document.getElementById('d-shift-sub').textContent = APP.currentShift.attendant;
+    document.getElementById('shift-indicator').innerHTML = '<span class="shift-badge shift-active">● Shift Active</span>';
+  } else {
+    document.getElementById('d-shift').textContent = 'No Shift';
+    document.getElementById('d-shift-sub').textContent = 'Start a new shift';
+    document.getElementById('shift-indicator').innerHTML = '<span class="shift-badge shift-closed">○ No Active Shift</span>';
+  }
+
+  // Recent transactions
+  const recent = [...todaySales].reverse().slice(0, 5);
+  document.getElementById('recent-sales').innerHTML = recent.length ? recent.map(s =>
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)">
+      <div><div style="font-size:13px;font-weight:600">${s.fuel} — ${s.litres}L</div><div style="font-size:11px;color:var(--muted)">Pump ${s.pump} · ${s.time} · ${s.payment}</div></div>
+      <div style="font-size:13px;font-weight:700;color:var(--accent)">${fmt(s.total)}</div>
+    </div>`
+  ).join('') : '<div style="color:var(--muted);font-size:13px;text-align:center;padding:14px">No sales today</div>';
+
+  // Weekly chart
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const wd = days.map((_, i) => {
+    const d = new Date(); d.setDate(d.getDate() - (6 - i));
+    const ds = d.toISOString().split('T')[0];
+    return APP.sales.filter(s => s.date === ds).reduce((a, s) => a + s.total, 0);
+  });
+  if (APP.charts.weekly) APP.charts.weekly.destroy();
+  APP.charts.weekly = new Chart(document.getElementById('weekly-chart').getContext('2d'), {
+    type: 'bar', data: { labels: days, datasets: [{ data: wd, backgroundColor: '#f59e0b', borderRadius: 5 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: 'rgba(255,255,255,.05)' }, ticks: { color: '#8a8990', font: { size: 11 } } }, y: { grid: { color: 'rgba(255,255,255,.05)' }, ticks: { color: '#8a8990', font: { size: 10 } } } } }
+  });
+}
+
+// ════════════════════════════════════════════════
+// FUEL SALES
+// ════════════════════════════════════════════════
+function openSaleModal() {
+  const pumpSel = document.getElementById('sale-pump');
+  pumpSel.innerHTML = Array.from({ length: APP.station.pumps }, (_, i) => `<option value="${i + 1}">Pump ${i + 1}</option>`).join('');
+  document.getElementById('sale-litres').value = '';
+  document.getElementById('sale-total').value = '';
+  document.getElementById('sale-plate').value = '';
+  updateSaleRate();
+  openMo('mo-sale');
+}
+
+function updateSaleRate() {
+  const fuel = document.getElementById('sale-fuel').value;
+  document.getElementById('sale-rate').value = APP.pricing[fuel] || 0;
+  calcSaleTotal();
+}
+
+function calcSaleTotal() {
+  const litres = parseFloat(document.getElementById('sale-litres').value) || 0;
+  const rate = parseFloat(document.getElementById('sale-rate').value) || 0;
+  document.getElementById('sale-total').value = Math.round(litres * rate);
+}
+
+function saveSale() {
+  const litres = parseFloat(document.getElementById('sale-litres').value);
+  const rate = parseFloat(document.getElementById('sale-rate').value);
+  const fuel = document.getElementById('sale-fuel').value;
+  if (!litres || litres <= 0) { alert('Enter litres dispensed.'); return; }
+  if (APP.tanks[fuel].current < litres) { alert(`Insufficient ${fuel} in tank! Available: ${APP.tanks[fuel].current}L`); return; }
+  const sale = {
+    id: uid(), date: today(), time: nowTime(),
+    pump: parseInt(document.getElementById('sale-pump').value),
+    fuel, litres, rate, total: Math.round(litres * rate),
+    payment: document.getElementById('sale-payment').value,
+    plate: document.getElementById('sale-plate').value.trim(),
+    attendant: APP.user.name
+  };
+  APP.sales.push(sale);
+  APP.tanks[fuel].current -= litres;
+  if (APP.currentShift) {
+    APP.currentShift.sales += sale.total;
+    APP.currentShift.litres += sale.litres;
+  }
+  saveData(); closeMo('mo-sale'); renderSales(); updateDashboard(); renderInventory();
+}
+
+function renderSales() {
+  const sorted = [...APP.sales].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  document.getElementById('sales-empty').style.display = sorted.length ? 'none' : 'block';
+  document.getElementById('sales-tbody').innerHTML = sorted.map(s =>
+    `<tr><td>${s.date}<br><span style="font-size:11px;color:var(--muted)">${s.time}</span></td>
+     <td>Pump ${s.pump}</td>
+     <td><span class="badge" style="background:${FUEL_COLORS[s.fuel]}22;color:${FUEL_COLORS[s.fuel]}">${s.fuel}</span></td>
+     <td>${s.litres} L</td><td>${s.rate.toLocaleString()}</td>
+     <td><strong>${Math.round(s.total).toLocaleString()}</strong></td>
+     <td>${s.payment}</td><td>${s.attendant}</td></tr>`
+  ).join('');
+}
+
+// ════════════════════════════════════════════════
+// FUEL INVENTORY
+// ════════════════════════════════════════════════
+function renderInventory() {
+  const grid = document.getElementById('tanks-grid');
+  grid.innerHTML = Object.entries(APP.tanks).map(([fuel, tank]) => {
+    const pct = Math.round(tank.current / tank.capacity * 100);
+    const color = FUEL_COLORS[fuel];
+    const status = pct < 15 ? 'CRITICAL' : pct < 30 ? 'LOW' : 'OK';
+    const statusClass = pct < 15 ? 'bd' : pct < 30 ? 'bw' : 'bs';
+    return `<div class="tank-visual" style="min-height:160px">
+      <div class="tank-bar" style="height:${pct}%;background:${color}22;border-top:2px solid ${color}"></div>
+      <div class="tank-info">
+        <div style="font-size:13px;font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px">
+          <span style="width:10px;height:10px;border-radius:50%;background:${color};display:inline-block"></span>${fuel}
+        </div>
+        <div style="font-size:22px;font-weight:800;color:${color}">${pct}%</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">${Math.round(tank.current).toLocaleString()} / ${tank.capacity.toLocaleString()} L</div>
+        <div style="margin-top:6px"><span class="badge ${statusClass}">${status}</span></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:6px">Rate: TZS ${APP.pricing[fuel].toLocaleString()}/L</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const sorted = [...APP.deliveries].sort((a, b) => b.date.localeCompare(a.date));
+  document.getElementById('delivery-tbody').innerHTML = sorted.map(d =>
+    `<tr><td>${d.date}</td><td><span class="badge" style="background:${FUEL_COLORS[d.fuel]}22;color:${FUEL_COLORS[d.fuel]}">${d.fuel}</span></td>
+     <td>${d.litres.toLocaleString()} L</td><td>${d.cost.toLocaleString()}</td>
+     <td><strong>${Math.round(d.total).toLocaleString()}</strong></td><td>${d.supplier}</td></tr>`
+  ).join('');
+}
+
+function openDeliveryModal() {
+  document.getElementById('del-litres').value = '';
+  document.getElementById('del-cost').value = '';
+  document.getElementById('del-supplier').value = '';
+  document.getElementById('del-date').value = today();
+  openMo('mo-delivery');
+}
+
+function saveDelivery() {
+  const fuel = document.getElementById('del-fuel').value;
+  const litres = parseFloat(document.getElementById('del-litres').value);
+  const cost = parseFloat(document.getElementById('del-cost').value);
+  if (!litres || litres <= 0) { alert('Enter litres delivered.'); return; }
+  if (!cost || cost <= 0) { alert('Enter cost per litre.'); return; }
+  if (APP.tanks[fuel].current + litres > APP.tanks[fuel].capacity) {
+    alert(`Tank overflow! ${fuel} capacity: ${APP.tanks[fuel].capacity}L, current: ${APP.tanks[fuel].current}L, max delivery: ${APP.tanks[fuel].capacity - APP.tanks[fuel].current}L`);
+    return;
+  }
+  const delivery = {
+    id: uid(), date: document.getElementById('del-date').value || today(),
+    fuel, litres, cost, total: litres * cost,
+    supplier: document.getElementById('del-supplier').value.trim() || 'Unknown'
+  };
+  APP.deliveries.push(delivery);
+  APP.tanks[fuel].current += litres;
+  saveData(); closeMo('mo-delivery'); renderInventory();
+}
+
+// ════════════════════════════════════════════════
+// SHIFTS
+// ════════════════════════════════════════════════
+function renderShifts() {
+  const hasShift = !!APP.currentShift;
+  document.getElementById('btn-start-shift').style.display = hasShift ? 'none' : 'inline-block';
+  document.getElementById('btn-end-shift').style.display = hasShift ? 'inline-block' : 'none';
+  const sorted = [...APP.shifts].sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
+  document.getElementById('shifts-empty').style.display = sorted.length || hasShift ? 'none' : 'block';
+  let rows = '';
+  if (hasShift) {
+    const cs = APP.currentShift;
+    rows += `<tr style="background:rgba(82,201,122,.05)"><td>${cs.date}</td><td><strong>${cs.attendant}</strong></td><td>${cs.start}</td><td>—</td><td>${fmt(cs.sales)}</td><td>${cs.litres} L</td><td><span class="badge bs">Active</span></td></tr>`;
+  }
+  rows += sorted.map(s =>
+    `<tr><td>${s.date}</td><td>${s.attendant}</td><td>${s.start}</td><td>${s.end}</td><td>${fmt(s.sales)}</td><td>${s.litres} L</td><td><span class="badge ${s.status === 'closed' ? 'bm' : 'bs'}">${s.status}</span></td></tr>`
+  ).join('');
+  document.getElementById('shifts-tbody').innerHTML = rows;
+}
+
+function startShift() {
+  if (APP.currentShift) { alert('A shift is already active. End it first.'); return; }
+  APP.currentShift = {
+    id: uid(), date: today(), attendant: APP.user.name,
+    start: nowTime(), end: null, sales: 0, litres: 0, status: 'active'
+  };
+  saveData(); renderShifts(); updateDashboard();
+}
+
+function endShift() {
+  if (!APP.currentShift) return;
+  APP.currentShift.end = nowTime();
+  APP.currentShift.status = 'closed';
+  APP.shifts.push(APP.currentShift);
+  APP.currentShift = null;
+  saveData(); renderShifts(); updateDashboard();
+}
+
+// ════════════════════════════════════════════════
+// EXPENSES
+// ════════════════════════════════════════════════
+function openExpenseModal() {
+  document.getElementById('expm-date').value = today();
+  document.getElementById('expm-desc').value = '';
+  document.getElementById('expm-amount').value = '';
+  openMo('mo-expense');
+}
+
+function saveExpense() {
+  const date = document.getElementById('expm-date').value;
+  const desc = document.getElementById('expm-desc').value.trim();
+  const amount = parseFloat(document.getElementById('expm-amount').value);
+  if (!date || !desc || !amount || amount <= 0) { alert('Fill all required fields.'); return; }
+  APP.expenses.push({
+    id: uid(), date, cat: document.getElementById('expm-cat').value,
+    desc, amount, paid: document.getElementById('expm-paid').value
+  });
+  saveData(); closeMo('mo-expense'); renderExpenses();
+}
+
+function renderExpenses() {
+  const sorted = [...APP.expenses].sort((a, b) => b.date.localeCompare(a.date));
+  const m = new Date().toISOString().substr(0, 7);
+  const y = new Date().getFullYear().toString();
+  document.getElementById('exp-month').textContent = fmt(APP.expenses.filter(e => e.date.startsWith(m)).reduce((a, e) => a + e.amount, 0));
+  document.getElementById('exp-year').textContent = fmt(APP.expenses.filter(e => e.date.startsWith(y)).reduce((a, e) => a + e.amount, 0));
+  document.getElementById('exp-total').textContent = fmt(APP.expenses.reduce((a, e) => a + e.amount, 0));
+  document.getElementById('exp-tbody').innerHTML = sorted.map(e =>
+    `<tr><td>${e.date}</td><td>${e.cat}</td><td>${e.desc}</td><td><strong>${Math.round(e.amount).toLocaleString()}</strong></td><td>${e.paid}</td>
+     <td>${canRole('owner') ? `<button class="btn btn-xs btn-d" onclick="delExpense('${e.id}')">Del</button>` : ''}</td></tr>`
+  ).join('');
+}
+
+function delExpense(id) {
+  if (!confirm('Delete this expense?')) return;
+  APP.expenses = APP.expenses.filter(e => e.id !== id);
+  saveData(); renderExpenses();
+}
+
+// ════════════════════════════════════════════════
+// REPORTS
+// ════════════════════════════════════════════════
+function updateReports() {
+  const period = document.getElementById('rep-period').value;
+  const now = new Date();
+  let filterFn;
+  if (period === 'week') { const wa = new Date(now); wa.setDate(wa.getDate() - 7); filterFn = d => new Date(d) >= wa; }
+  else if (period === 'month') { const p = now.toISOString().substr(0, 7); filterFn = d => d.startsWith(p); }
+  else if (period === 'year') { filterFn = d => d.startsWith(now.getFullYear().toString()); }
+  else filterFn = () => true;
+
+  const fs = APP.sales.filter(s => filterFn(s.date));
+  const fe = APP.expenses.filter(e => filterFn(e.date));
+  const rev = fs.reduce((a, s) => a + s.total, 0);
+  const exp = fe.reduce((a, e) => a + e.amount, 0);
+  const litres = fs.reduce((a, s) => a + s.litres, 0);
+
+  document.getElementById('r-rev').textContent = fmt(rev);
+  document.getElementById('r-exp').textContent = fmt(exp);
+  document.getElementById('r-profit').textContent = fmt(rev - exp);
+  document.getElementById('r-profit').style.color = (rev - exp) >= 0 ? 'var(--success)' : 'var(--danger)';
+  document.getElementById('r-litres').textContent = Math.round(litres).toLocaleString() + ' L';
+
+  // Revenue vs Expenses chart
+  if (APP.charts.rev) APP.charts.rev.destroy();
+  const labels = getLabels(period, fs);
+  APP.charts.rev = new Chart(document.getElementById('rev-chart').getContext('2d'), {
+    type: 'line', data: {
+      labels: labels.map(l => l.substr(-5)),
+      datasets: [
+        { label: 'Revenue', data: labels.map(l => fs.filter(s => s.date.startsWith(l)).reduce((a, s) => a + s.total, 0)), borderColor: '#f59e0b', tension: .4, fill: false },
+        { label: 'Expenses', data: labels.map(l => fe.filter(e => e.date.startsWith(l)).reduce((a, e) => a + e.amount, 0)), borderColor: '#e05252', tension: .4, fill: false }
+      ]
+    }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#8a8990' } } }, scales: { x: { grid: { color: 'rgba(255,255,255,.05)' }, ticks: { color: '#8a8990', font: { size: 10 } } }, y: { grid: { color: 'rgba(255,255,255,.05)' }, ticks: { color: '#8a8990', font: { size: 10 } } } } }
+  });
+
+  // Fuel type chart
+  if (APP.charts.fuel) APP.charts.fuel.destroy();
+  const fuelMap = {};
+  fs.forEach(s => { fuelMap[s.fuel] = (fuelMap[s.fuel] || 0) + s.total; });
+  APP.charts.fuel = new Chart(document.getElementById('fuel-chart').getContext('2d'), {
+    type: 'doughnut', data: {
+      labels: Object.keys(fuelMap),
+      datasets: [{ data: Object.values(fuelMap), backgroundColor: Object.keys(fuelMap).map(f => FUEL_COLORS[f] || '#8a8990') }]
+    }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#8a8990', font: { size: 11 }, boxWidth: 12 } } } }
+  });
+}
+
+function getLabels(period, sales) {
+  const now = new Date();
+  if (period === 'week') return Array.from({ length: 7 }, (_, i) => { const d = new Date(now); d.setDate(d.getDate() - (6 - i)); return d.toISOString().split('T')[0]; });
+  if (period === 'month') { const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(); return Array.from({ length: days }, (_, i) => `${now.toISOString().substr(0, 7)}-${String(i + 1).padStart(2, '0')}`); }
+  if (period === 'year') return Array.from({ length: 12 }, (_, i) => `${now.getFullYear()}-${String(i + 1).padStart(2, '0')}`);
+  const months = new Set(sales.map(s => s.date.substr(0, 7)));
+  return [...months].sort();
+}
+
+function exportReport() {
+  const rows = [['Date', 'Time', 'Pump', 'Fuel', 'Litres', 'Rate', 'Total', 'Payment', 'Plate', 'Attendant']];
+  APP.sales.forEach(s => rows.push([s.date, s.time, s.pump, s.fuel, s.litres, s.rate, s.total, s.payment, s.plate, s.attendant]));
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = `tricore_fuel_report_${today()}.csv`;
+  a.click();
+}
+
+// ════════════════════════════════════════════════
+// EMPLOYEES
+// ════════════════════════════════════════════════
+function openEmployeeModal() {
+  APP.editingEmpId = null;
+  document.getElementById('emp-modal-title').textContent = 'Add Employee';
+  ['emp-name', 'emp-phone', 'emp-notes'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('emp-role').value = 'attendant';
+  document.getElementById('emp-status').value = 'active';
+  openMo('mo-employee');
+}
+
+function saveEmployee() {
+  const name = document.getElementById('emp-name').value.trim();
+  const phone = document.getElementById('emp-phone').value.trim();
+  if (!name) { alert('Name is required.'); return; }
+  const emp = {
+    id: APP.editingEmpId || uid(), name, phone,
+    role: document.getElementById('emp-role').value,
+    status: document.getElementById('emp-status').value,
+    notes: document.getElementById('emp-notes').value.trim()
+  };
+  if (APP.editingEmpId) {
+    const idx = APP.employees.findIndex(e => e.id === APP.editingEmpId);
+    if (idx >= 0) APP.employees[idx] = emp;
+  } else {
+    APP.employees.push(emp);
+  }
+  APP.editingEmpId = null;
+  saveData(); closeMo('mo-employee'); renderEmployees();
+}
+
+function editEmployee(id) {
+  const emp = APP.employees.find(e => e.id === id);
+  if (!emp) return;
+  APP.editingEmpId = id;
+  document.getElementById('emp-modal-title').textContent = 'Edit Employee';
+  document.getElementById('emp-name').value = emp.name;
+  document.getElementById('emp-phone').value = emp.phone || '';
+  document.getElementById('emp-role').value = emp.role;
+  document.getElementById('emp-status').value = emp.status;
+  document.getElementById('emp-notes').value = emp.notes || '';
+  openMo('mo-employee');
+}
+
+function deleteEmployee(id) {
+  if (!confirm('Remove this employee?')) return;
+  APP.employees = APP.employees.filter(e => e.id !== id);
+  saveData(); renderEmployees();
+}
+
+function renderEmployees() {
+  document.getElementById('emp-tbody').innerHTML = APP.employees.map(e => {
+    const shiftCount = APP.shifts.filter(s => s.attendant === e.name).length;
+    return `<tr><td><strong>${e.name}</strong></td><td>${ROLE_LABELS[e.role] || e.role}</td><td>${e.phone || '—'}</td>
+     <td><span class="badge ${e.status === 'active' ? 'bs' : 'bd'}">${e.status}</span></td>
+     <td>${shiftCount}</td>
+     <td><div style="display:flex;gap:5px"><button class="btn btn-xs btn-s" onclick="editEmployee('${e.id}')">Edit</button><button class="btn btn-xs btn-d" onclick="deleteEmployee('${e.id}')">Del</button></div></td></tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════
+// SETTINGS
+// ════════════════════════════════════════════════
+function loadSettings() {
+  document.getElementById('price-petrol').value = APP.pricing.Petrol;
+  document.getElementById('price-diesel').value = APP.pricing.Diesel;
+  document.getElementById('price-kerosene').value = APP.pricing.Kerosene;
+  document.getElementById('set-name').value = APP.station.name;
+  document.getElementById('set-location').value = APP.station.location || '';
+  document.getElementById('set-phone').value = APP.station.phone || '';
+  document.getElementById('set-tin').value = APP.station.tin || '';
+  document.getElementById('set-pumps').value = APP.station.pumps;
+}
+
+function savePricing() {
+  APP.pricing.Petrol = parseFloat(document.getElementById('price-petrol').value) || 3200;
+  APP.pricing.Diesel = parseFloat(document.getElementById('price-diesel').value) || 3100;
+  APP.pricing.Kerosene = parseFloat(document.getElementById('price-kerosene').value) || 2800;
+  saveData(); alert('Fuel prices updated!');
+}
+
+function saveStationInfo() {
+  APP.station.name = document.getElementById('set-name').value.trim() || APP.station.name;
+  APP.station.location = document.getElementById('set-location').value.trim();
+  APP.station.phone = document.getElementById('set-phone').value.trim();
+  APP.station.tin = document.getElementById('set-tin').value.trim();
+  APP.station.pumps = parseInt(document.getElementById('set-pumps').value) || 4;
+  document.getElementById('station-label').textContent = APP.station.name;
+  saveData(); alert('Station info saved!');
+}
+</script>
+</body>
+</html>
